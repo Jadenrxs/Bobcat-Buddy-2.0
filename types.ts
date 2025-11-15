@@ -51,6 +51,7 @@ export interface SafetyReport {
   timestamp: string;
   reportedBy: string;
   priority: 'Low' | 'Critical';
+  category: 'Theft' | 'Safety Concern' | 'Maintenance' | 'Suspicious Activity' | 'Medical Emergency' | 'Other';
   tags: string[];
 }
 

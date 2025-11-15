@@ -1,10 +1,16 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { MOCK_SAFETY_REPORTS } from '../constants';
 import { SafetyReport } from '../types';
 import { PlusIcon, WarningIcon, MapPinIcon, ClockIcon, XIcon } from '../components/icons';
 
+const reportCategories = ['All', 'Theft', 'Safety Concern', 'Maintenance', 'Suspicious Activity', 'Medical Emergency', 'Other'] as const;
+type ReportCategory = typeof reportCategories[number];
+
+// Fix: Define a type for reportable categories that excludes 'All', which is only for filtering.
+type ReportableCategory = Exclude<ReportCategory, 'All'>;
+
 type NewReportData = {
-    title: string;
+    category: ReportableCategory;
     description: string;
     location: string;
     priority: 'Low' | 'Critical';
@@ -15,7 +21,8 @@ const IncidentReportModal: React.FC<{
     onClose: () => void;
     onAddReport: (data: NewReportData) => void;
 }> = ({ onClose, onAddReport }) => {
-    const [title, setTitle] = useState('Stealing');
+    // Fix: Use the more specific ReportableCategory for the modal's category state.
+    const [category, setCategory] = useState<ReportableCategory>('Theft');
     const [priority, setPriority] = useState<'Low' | 'Critical'>('Low');
     const [location, setLocation] = useState('');
     const [description, setDescription] = useState('');
@@ -27,7 +34,7 @@ const IncidentReportModal: React.FC<{
             alert('Please fill out the location and description fields.');
             return;
         }
-        onAddReport({ title, description, location, priority, isAnonymous });
+        onAddReport({ category, description, location, priority, isAnonymous });
         alert('Incident reported successfully. Thank you for keeping our campus safe.');
         onClose();
     };
@@ -47,16 +54,11 @@ const IncidentReportModal: React.FC<{
                             <label htmlFor="incident-type" className="block text-sm font-medium text-gray-700 mb-1">Type of Incident</label>
                             <select 
                                 id="incident-type"
-                                value={title}
-                                onChange={(e) => setTitle(e.target.value)}
+                                value={category}
+                                onChange={(e) => setCategory(e.target.value as ReportableCategory)}
                                 className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500"
                             >
-                                <option>Stealing</option>
-                                <option>Safety Concern</option>
-                                <option>Maintenance Issue</option>
-                                <option>Suspicious Activity</option>
-                                <option>Medical Emergency</option>
-                                <option>Other</option>
+                                {reportCategories.slice(1).map(cat => <option key={cat}>{cat}</option>)}
                             </select>
                         </div>
                          <div>
@@ -117,11 +119,13 @@ const IncidentReportModal: React.FC<{
 
 
 const SafetyReportCard: React.FC<{ report: SafetyReport }> = ({ report }) => {
-    const priorityColor = report.priority === 'Critical' ? 'border-red-500' : 'border-blue-500';
-    const priorityIconColor = report.priority === 'Critical' ? 'text-red-500 bg-red-100' : 'text-blue-500 bg-blue-100';
+    const isCritical = report.priority === 'Critical';
+    const priorityColor = isCritical ? 'border-red-500' : 'border-blue-500';
+    const priorityIconColor = isCritical ? 'text-red-500 bg-red-100' : 'text-blue-500 bg-blue-100';
+    const cardShadow = isCritical ? 'shadow-lg shadow-red-500/20' : 'shadow-md';
 
     return (
-        <div className={`bg-white rounded-lg shadow-md p-4 border-l-4 ${priorityColor} flex space-x-4`}>
+        <div className={`bg-white rounded-lg p-4 border-l-4 ${priorityColor} flex space-x-4 transition-shadow duration-300 ${cardShadow}`}>
             <div className={`flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center ${priorityIconColor}`}>
                 <WarningIcon className="w-6 h-6" />
             </div>
@@ -152,11 +156,13 @@ const SafetyReportCard: React.FC<{ report: SafetyReport }> = ({ report }) => {
 const SafetyReportsPage: React.FC = () => {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [reports, setReports] = useState<SafetyReport[]>(MOCK_SAFETY_REPORTS);
+    const [activeFilter, setActiveFilter] = useState<ReportCategory>('All');
 
     const handleAddReport = (data: NewReportData) => {
         const newReport: SafetyReport = {
             id: reports.length + 1 + Date.now(), // More unique ID
-            title: data.title,
+            title: data.category, // Title is the category
+            category: data.category,
             description: data.description,
             location: data.location,
             timestamp: new Date().toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true }),
@@ -166,11 +172,33 @@ const SafetyReportsPage: React.FC = () => {
         };
         setReports(prevReports => [newReport, ...prevReports]);
     };
+    
+    const filteredReports = useMemo(() => {
+        if (activeFilter === 'All') {
+            return reports;
+        }
+        return reports.filter(report => report.category === activeFilter);
+    }, [reports, activeFilter]);
 
     return (
         <div className="bg-gray-100 min-h-full">
-            <div className="sticky top-0 bg-white z-10 p-4 border-b flex items-center justify-between">
+            <div className="sticky top-0 bg-white z-10 p-4 border-b">
                 <h2 className="text-lg font-bold text-gray-800">Safety Reports</h2>
+                <div className="mt-3 flex space-x-2 overflow-x-auto pb-2 -mb-2">
+                    {reportCategories.map(category => (
+                        <button
+                            key={category}
+                            onClick={() => setActiveFilter(category)}
+                            className={`px-4 py-1.5 text-sm font-semibold rounded-full whitespace-nowrap transition-colors ${
+                                activeFilter === category
+                                ? 'bg-red-600 text-white shadow' 
+                                : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+                            }`}
+                        >
+                            {category}
+                        </button>
+                    ))}
+                </div>
             </div>
 
             <div className="p-4">
@@ -183,9 +211,15 @@ const SafetyReportsPage: React.FC = () => {
                 </button>
 
                 <div className="space-y-4">
-                    {reports.map(report => (
-                        <SafetyReportCard key={report.id} report={report} />
-                    ))}
+                    {filteredReports.length > 0 ? (
+                        filteredReports.map(report => (
+                            <SafetyReportCard key={report.id} report={report} />
+                        ))
+                    ) : (
+                        <div className="text-center py-10">
+                            <p className="text-gray-600">No reports found for "{activeFilter}".</p>
+                        </div>
+                    )}
                 </div>
             </div>
 

@@ -77,23 +77,25 @@ export const MOCK_EVENTS: Event[] = [
 export const MOCK_SAFETY_REPORTS: SafetyReport[] = [
   {
     id: 1,
-    title: 'stealing',
-    description: 'ccar',
-    location: 'center hall',
+    title: 'Car Theft',
+    description: 'A car was reported stolen from the main parking lot.',
+    location: 'Main Parking Lot',
     timestamp: 'Nov 15, 2025 at 2:29 AM',
     reportedBy: 'stevilmarlon07@gmail.com',
     priority: 'Low',
-    tags: ['Reported', 'Warning'],
+    category: 'Theft',
+    tags: ['Investigating', 'Warning'],
   },
   {
     id: 2,
-    title: 'Bad man outside',
-    description: 'I saw a bad man help !',
-    location: 'In Front Center Hall',
+    title: 'Suspicious Individual',
+    description: 'An unauthorized individual was seen near the residence halls.',
+    location: 'In Front of Donnellon Hall',
     timestamp: 'Nov 15, 2025 at 2:02 AM',
     reportedBy: 'jadensheppardm@gmail.com',
     priority: 'Critical',
-    tags: ['Reported', 'Warning'],
+    category: 'Safety Concern',
+    tags: ['Resolved', 'Alert'],
   },
 ];
 
