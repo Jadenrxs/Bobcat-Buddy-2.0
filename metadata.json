@@ -1,0 +1,7 @@
+{
+  "name": "Bobcat Buddy 2.0",
+  "description": "A handy mobile application for students of St. Thomas University, providing access to campus maps, events, staff directories, and dining services.",
+  "requestFramePermissions": [
+    "geolocation"
+  ]
+}
